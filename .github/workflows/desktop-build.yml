@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       source_repo:
-        description: "Source repository in owner/repository format."
+        description: "Full source repository URL, optionally ending in .git."
         required: true
         type: string
       ref:
@@ -43,9 +43,25 @@ jobs:
       run:
         working-directory: desktop
     steps:
+      - name: Resolve source repository URL
+        id: source
+        shell: bash
+        working-directory: .
+        env:
+          SOURCE_REPO_URL: ${{ inputs.source_repo }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          const url = new URL(process.env.SOURCE_REPO_URL);
+          const repository = url.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+          if (!repository) throw new Error('Source repository URL must include a repository path');
+          appendFileSync(process.env.GITHUB_OUTPUT, `repository=${repository}\nserver_url=${url.origin}\n`);
+          JS
+
       - uses: actions/checkout@v4
         with:
-          repository: ${{ inputs.source_repo }}
+          repository: ${{ steps.source.outputs.repository }}
+          github-server-url: ${{ steps.source.outputs.server_url }}
           ref: ${{ inputs.ref }}
           # Read-only deploy key on the source repository.
           ssh-key: ${{ secrets.CORA_SOURCE_DEPLOY_KEY }}
