@@ -65,8 +65,7 @@ jobs:
           ref: ${{ inputs.ref }}
           # Read-only deploy key on the source repository.
           ssh-key: ${{ secrets.CORA_SOURCE_DEPLOY_KEY }}
-          # Release notes are read from the log since the previous desktop tag,
-          # which a shallow clone does not have.
+          # Release notes need the previous release commit in the source history.
           fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
@@ -117,7 +116,7 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          previous=$(git describe --tags --abbrev=0 --match 'desktop-v*' "${RELEASE_TAG}^" 2>/dev/null || true)
+          previous=$(git log -1 --format=%H --grep='^release: desktop-v' "${RELEASE_TAG}~1")
           range=${previous:+$previous..}${RELEASE_TAG}
           notes=$(git log --no-merges --pretty=format:'- %s' "$range" | grep -E '^- (feat|fix)\((desktop|server|agent)' || true)
           [ -z "$notes" ] && notes="- Maintenance release"
