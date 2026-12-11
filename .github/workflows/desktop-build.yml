@@ -1,13 +1,17 @@
 name: Desktop Build
-# Builds from the private moonlitusun/cora source. It runs here because Actions
+# Builds from the configured source repository. It runs here because Actions
 # on a public repository is not billed against the private one's budget.
 run-name: Desktop Build ${{ inputs.ref }}
 
 on:
   workflow_dispatch:
     inputs:
+      source_repo:
+        description: "Source repository in owner/repository format."
+        required: true
+        type: string
       ref:
-        description: "moonlitusun/cora ref to build. A desktop-v* tag publishes a release; anything else only builds."
+        description: "Source ref to build. A desktop-v* tag publishes a release; anything else only builds."
         required: true
         type: string
       server_url:
@@ -41,9 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: moonlitusun/cora
+          repository: ${{ inputs.source_repo }}
           ref: ${{ inputs.ref }}
-          # Read-only deploy key on moonlitusun/cora.
+          # Read-only deploy key on the source repository.
           ssh-key: ${{ secrets.CORA_SOURCE_DEPLOY_KEY }}
           # Release notes are read from the log since the previous desktop tag,
           # which a shallow clone does not have.
@@ -173,7 +177,7 @@ jobs:
           releaseName: ${{ env.RELEASE_TAG != '' && 'Cora Desktop __VERSION__' || '' }}
           # Lands in latest.json as `notes`, which is what the update prompt shows.
           releaseBody: ${{ steps.notes.outputs.body }}
-          # The built commit lives in moonlitusun/cora, so the tag is cut from
+          # The built commit lives in the source repository, so the tag is cut from
           # this repository's default branch instead.
           releaseCommitish: main
           # Published straight away rather than left as a draft. The two matrix
