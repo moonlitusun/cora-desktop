@@ -1,7 +1,8 @@
 name: Desktop Build
 # Builds from the configured source repository. It runs here because Actions
 # on a public repository is not billed against the private one's budget.
-run-name: Desktop Build ${{ inputs.ref }}
+# The publish script tells builds with and without macOS apart by this name.
+run-name: Desktop Build ${{ inputs.ref }}${{ !inputs.macos && ' (without macOS)' || '' }}
 
 on:
   workflow_dispatch:
@@ -23,17 +24,21 @@ on:
         required: false
         default: false
         type: boolean
+      macos:
+        description: "Build macOS here. Turn off when a self-managed Mac builds it."
+        required: false
+        default: true
+        type: boolean
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: macos-15
-            name: macos-aarch64
-          - platform: windows-latest
-            name: windows-x64
+        include: >-
+          ${{ fromJSON(inputs.macos
+          && '[{"platform":"macos-15","name":"macos-aarch64"},{"platform":"windows-latest","name":"windows-x64"}]'
+          || '[{"platform":"windows-latest","name":"windows-x64"}]') }}
     runs-on: ${{ matrix.platform }}
     permissions:
       contents: write
